@@ -11,3 +11,7 @@ gatherUsageStats = false
 [client]
 # Hide the developer toolbar (Deploy button, rerun options) so visitors see only the app.
 toolbarMode = "viewer"
+
+[server]
+# serves ./static as app/static/... (demo GIFs on the home page)
+enableStaticServing = true

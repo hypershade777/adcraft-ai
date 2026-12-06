@@ -6,8 +6,10 @@ from streamlit.testing.v1 import AppTest
 APP = str(Path(__file__).with_name("app.py"))
 
 
-def new_app(timeout=60):
-    return AppTest.from_file(APP, default_timeout=timeout).run()
+def new_app(timeout=60, section="gen"):
+    """The app opens on «Головна»; most tests start from the generator."""
+    at = AppTest.from_file(APP, default_timeout=timeout).run()
+    return go(at, section) if section != "home" else at
 
 
 def button(at, label):
@@ -35,6 +37,16 @@ def fill_and_generate(at):
 
 def test_app_renders_without_errors():
     assert not new_app().exception
+
+
+def test_home_is_first_and_try_button_opens_generator():
+    at = new_app(section="home")
+    assert not at.exception
+    assert at.session_state["nav"] == "home"
+    assert any("pet-проєкт" in m.value.lower() for m in at.markdown)
+    button(at, "Спробувати генерацію").click().run()
+    assert not at.exception
+    assert at.session_state["nav"] == "gen"
 
 
 def test_empty_form_shows_a_hint_instead_of_generating():
@@ -104,8 +116,6 @@ def test_generated_work_survives_a_page_reload():
 def test_every_ai_provider_has_a_key_guide_with_direct_links():
     expected = {
         "Gemini (є безкоштовний рівень)": "https://aistudio.google.com/app/apikey",
-        "DeepSeek (дуже дешево)": "https://platform.deepseek.com/api_keys",
-        "Claude API": "https://console.anthropic.com/settings/keys",
     }
     for mode, link in expected.items():
         at = new_app()
@@ -175,7 +185,7 @@ def test_batch_mode_still_works():
 
 
 def test_openai_compatible_provider_generates_variants(monkeypatch):
-    """Gemini/DeepSeek path with a mocked HTTP call (no real key needed)."""
+    """Gemini path with a mocked HTTP call (no real key needed)."""
     import json
 
     import requests
@@ -195,15 +205,15 @@ def test_openai_compatible_provider_generates_variants(monkeypatch):
 
     monkeypatch.setattr(requests, "post", fake_post)
     at = new_app()
-    at.selectbox(key="mode").set_value("DeepSeek (дуже дешево)").run()
-    at.text_input(key="api_key_DeepSeek (дуже дешево)").set_value("sk-test")
+    at.selectbox(key="mode").set_value("Gemini (є безкоштовний рівень)").run()
+    at.text_input(key="api_key_Gemini (є безкоштовний рівень)").set_value("sk-test")
     at.text_input(key="gen_topic").set_value("Кава в зернах")
     at.text_input(key="gen_usp").set_value("Свіжообсмажені зерна щотижня")
     at.selectbox(key="gen_platform").set_value("google_ads")
     button(at, "Згенерувати варіанти").click().run()
     assert not at.exception
-    assert calls and calls[0][0] == "https://api.deepseek.com/chat/completions"
-    assert calls[0][1] == "Bearer sk-test" and calls[0][2] == "deepseek-flash"
+    assert calls and calls[0][0] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    assert calls[0][1] == "Bearer sk-test" and calls[0][2] == "gemini-flash-lite-latest"
     assert at.session_state["variants"]["fields"]["headline"][0] == "Кава Арома"
 
 
@@ -224,7 +234,7 @@ def test_ai_fix_suggests_rechecks_and_applies(monkeypatch):
             return {"choices": [{"message": {"content": "Свіжа кава щодня"}}]}
 
     monkeypatch.setattr(requests, "post", lambda *a, **k: Resp())
-    mode = "DeepSeek (дуже дешево)"
+    mode = "Gemini (є безкоштовний рівень)"
     at = new_app()
     at.selectbox(key="mode").set_value(mode).run()
     at.text_input(key=f"api_key_{mode}").set_value("sk-test").run()

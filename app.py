@@ -1,9 +1,10 @@
 """AdCraft AI - Streamlit UI (українською).  Запуск: streamlit run app.py
 
-Бічна панель: логотип, розділи, вибір ШІ та ключ. У головній частині показується лише обраний розділ,
+Верхня шапка: логотип, розділи-вкладки, віконце вибору ШІ та ключа. У головній частині показується лише обраний розділ,
 тож сторінку не треба гортати. Деталі перевірки відкриваються в модальному вікні.
 """
 import inspect
+import io
 import json
 import os
 import re
@@ -18,7 +19,7 @@ import streamlit as st
 
 import rules_monitor
 from angles import CAMPAIGNS, generate_angles, has_placeholders, overlay_problem
-from generator import AnthropicProvider, DemoProvider, OpenAICompatProvider, generate_variants, read_products, run_batch, to_csv
+from generator import EXAMPLE_CSV, AnthropicProvider, DemoProvider, OpenAICompatProvider, generate_variants, read_products, run_batch, to_csv
 from validator import (
     CATEGORY_NAMES,
     CATEGORY_RULES,
@@ -40,7 +41,7 @@ st.set_page_config(
     page_title="AdCraft AI",
     page_icon=str(FAVICON) if FAVICON.exists() else "🧪",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 rules = load_rules()
 platforms = rules["platforms"]
@@ -120,13 +121,17 @@ PRODUCT_COLS = {"product": "Товар", "brand": "Бренд", "usp": "Чим �
 LANGS = {"Українська": "uk", "English": "en"}
 
 NAV = {
+    "home": "Головна",
     "gen": "Генерація",
     "check": "Перевірка тексту",
     "batch": "Пакет із CSV",
     "rules": "Правила та джерела",
     "monitor": "Монітор політик",
 }
+# shorter names for the tabs in the top bar (page titles keep the full ones)
+NAV_TAB = {**NAV, "check": "Перевірка", "batch": "Пакет CSV", "rules": "Правила", "monitor": "Монітор"}
 NAV_INTRO = {
+    "home": "Pet-проєкт: ШІ пише рекламні тексти для Google Ads, Meta і TikTok, а звичайний код перевіряє їх за правилами платформ.",
     "gen": "Опиши товар — ШІ напише варіанти, а код одразу їх перевірить.",
     "check": "Встав будь-який рекламний текст і отримай вердикт із поясненнями та джерелами правил.",
     "batch": "Багато товарів за раз: завантаж CSV, отримай перевірені тексти для всіх платформ.",
@@ -151,33 +156,6 @@ AI_MODES = {
         "models": "https://ai.google.dev/gemini-api/docs/models",
         "note": "На безкоштовному рівні Google може використовувати запити для покращення моделей — не надсилай даних клієнтів.",
     },
-    "DeepSeek (дуже дешево)": {
-        "kind": "openai", "env": "DEEPSEEK_API_KEY", "model": "deepseek-flash",
-        "base_url": "https://api.deepseek.com",
-        "placeholder": "sk-…",
-        "guide": [
-            "Зареєструйся на [platform.deepseek.com](https://platform.deepseek.com/).",
-            "Поповни баланс на кілька доларів: [Top up](https://platform.deepseek.com/top_up). Без балансу API не відповідає.",
-            "Створи ключ на сторінці [API keys](https://platform.deepseek.com/api_keys) → **Create new API key**.",
-            "Скопіюй його одразу (починається з `sk-`): повторно сервіс ключ не покаже.",
-            "Ціни за токени: [pricing](https://api-docs.deepseek.com/quick_start/pricing). Сотня оголошень коштує центи.",
-        ],
-        "models": "https://api-docs.deepseek.com/",
-        "note": "Оплата лише за використання; щомісячної підписки немає.",
-    },
-    "Claude API": {
-        "kind": "anthropic", "env": "ANTHROPIC_API_KEY", "model": "claude-sonnet-5-5",
-        "placeholder": "sk-ant-…",
-        "guide": [
-            "Увійди в [Claude Console](https://console.anthropic.com/). Це окремий від claude.ai кабінет.",
-            "Поповни баланс у [Billing](https://console.anthropic.com/settings/billing): підписка Claude Pro/Max "
-            "**не** включає API.",
-            "Створи ключ у [API keys](https://console.anthropic.com/settings/keys) → **Create Key**.",
-            "Скопіюй ключ (починається з `sk-ant-`): повторно його не покажуть.",
-        ],
-        "models": "https://docs.anthropic.com/en/docs/about-claude/models",
-        "note": "Найякісніші тексти, але платно з першого запиту.",
-    },
 }
 
 # Newer Streamlit uses width="stretch"; older versions only know use_container_width=True.
@@ -186,7 +164,7 @@ DF_STRETCH = {"width": "stretch"} if "width" in inspect.signature(st.dataframe).
 
 # ------------------------------------------------------------------ style --
 FONT = HERE / "assets" / "fonts" / "Univermag-Regular.otf"
-if FONT.exists():  # display font for the logo and headings only: caps-only, so body text stays in Manrope
+if FONT.exists():  # display font for the logo only (caps-only); everything else uses Tektur
     import base64 as _b64
 
     st.markdown(
@@ -196,66 +174,214 @@ if FONT.exists():  # display font for the logo and headings only: caps-only, so 
         unsafe_allow_html=True,
     )
 
+
+# Animated background: a 3D "grid room" (after React Bits' Grid Scan) drawn with plain CSS 3D transforms.
+# Four grid walls recede to a vanishing point; a neon scan frame runs through the room. A few hundred bytes, no WebGL.
+BG_FX = (
+    "<div class='bg-fx' aria-hidden='true'><div class='room'>"
+    + "".join(f"<div class='wall {w}'><i></i></div>" for w in ("floor", "ceil", "wl", "wr"))
+    + "</div></div>"
+)
+st.markdown(BG_FX, unsafe_allow_html=True)
+
+# "Decrypted text": a page title appears out of random symbols once, each time it changes.
+# One global MutationObserver, installed once per browser tab; skipped for reduced motion.
+DECRYPT_JS = """<div class='fx-js'></div><script>
+(function () {
+  if (window.__adcDecrypt) return; window.__adcDecrypt = true;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var CH = 'АБВГДЕЖЗИКЛМНПРСТУФХЦЧШЮЯ0123456789#$%&@<>/\\\\_';
+  // The title's own text node is changed in place (nodeValue), never replaced: React keeps a reference
+  // to that node, and replacing it would stop Streamlit from updating the title on the next section.
+  function textNode(h) {
+    var w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), n, found = null;
+    while ((n = w.nextNode())) { if (n.nodeValue.trim()) { if (found) return null; found = n; } }
+    return found;
+  }
+  function run(h) {
+    var node = textNode(h);
+    if (!node) return;
+    var final = node.nodeValue;
+    if (!final.trim() || h.dataset.dec === h.textContent) return;
+    h.dataset.dec = h.textContent;
+    h.__busy = true;
+    if (!h.__hover) {  // hovering the title plays the effect again
+      h.__hover = true;
+      h.addEventListener('mouseenter', function () { if (!h.__busy) { h.dataset.dec = ''; run(h); } });
+    }
+    // quick (under 1.4 s); symbols change every 40 ms, not every frame, so it reads as decoding, not noise
+    var t0 = performance.now() + 60, dur = Math.min(650, 200 + final.length * 22), last = final, tick = 0;
+    function frame(now) {
+      // Streamlit re-rendered the title meanwhile: stop and let scan() pick up the new text.
+      if (!h.contains(node) || node.nodeValue !== last) { h.__busy = false; scan(); return; }
+      if (now - tick < 40) { requestAnimationFrame(frame); return; }
+      tick = now;
+      var k = Math.max(0, Math.floor((now - t0) / dur * final.length)), out = '';
+      for (var i = 0; i < final.length; i++) {
+        var c = final[i];
+        out += (i < k || c === ' ') ? c : CH[Math.floor(Math.random() * CH.length)];
+      }
+      if (k >= final.length) out = final;
+      last = out; node.nodeValue = out;
+      if (out !== final) requestAnimationFrame(frame); else h.__busy = false;
+    }
+    requestAnimationFrame(frame);
+  }
+  // phones: no effect at all; random glyphs have other widths, so a wrapped title jumps between lines
+  var PHONE = window.matchMedia('(max-width: 640px), (hover: none)');
+  function scan() { if (PHONE.matches) return; document.querySelectorAll('.page-head h1').forEach(function (h) {
+    if (!h.__busy && h.textContent !== h.dataset.dec) run(h); }); }
+  new MutationObserver(scan).observe(document.body, {childList: true, subtree: true, characterData: true});
+  scan();
+})();
+</script>"""
+st.html(DECRYPT_JS, unsafe_allow_javascript=True)
+
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Tektur:wght@400;500;600;700;800&display=swap');
 
 :root {
   --bg:#0a0b17; --panel:#11132a; --panel2:#161936; --line:rgba(139,92,246,.18);
-  --text:#e8e9f7; --muted:#9a9cc0; --violet:#8b5cf6; --blue:#3b82f6; --cyan:#22d3ee;
+  --text:#e8e9f7; --muted:#b3b6dc; --violet:#8b5cf6; --blue:#3b82f6; --cyan:#22d3ee;
   --grad:linear-gradient(135deg,#3b82f6 0%,#8b5cf6 55%,#c084fc 100%);
 }
 html, body, [class*="st-"]:not([data-testid="stIconMaterial"]), .stMarkdown, .stTextInput, .stSelectbox, button, input, textarea {
-  font-family:'Manrope', system-ui, sans-serif !important;
+  font-family:'Tektur', system-ui, sans-serif !important;
 }
 [data-testid="stSidebarContent"] {overflow-x:hidden;}
 [data-testid="stSidebarContent"] a, [data-testid="stSidebarContent"] code {overflow-wrap:anywhere;}
-h1, h2, h3, h4 {font-family:'Manrope', sans-serif !important; font-weight:800 !important; letter-spacing:-.02em;}
-.stApp {
-  background:
-    radial-gradient(1100px 500px at 85% -10%, rgba(139,92,246,.16), transparent 60%),
-    radial-gradient(800px 400px at -10% 110%, rgba(59,130,246,.10), transparent 60%),
-    var(--bg);
-}
-.block-container {padding-top:2.2rem; max-width:1180px;}
-header[data-testid="stHeader"] {background:transparent;}
+h1, h2, h3, h4 {font-family:'Tektur', sans-serif !important; font-weight:600 !important; letter-spacing:-.01em;}
+html, body {background:var(--bg);}
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], header[data-testid="stHeader"],
+[data-testid="stBottom"] > div {background:transparent !important;}
+.block-container {padding-top:1.2rem; max-width:1180px;}
+/* Tektur is thin at regular weight over the grid: body 500, labels and table heads 600 */
+.block-container, .block-container p, .block-container li, .block-container td, input, textarea {font-weight:500 !important;}
+[data-testid="stWidgetLabel"] p, .block-container th, .block-container b, .block-container strong {font-weight:600 !important; color:#eef0ff !important;}
+/* a dark wash behind the content column, so grid lines never cross the letters */
+.block-container {background:radial-gradient(ellipse 70% 80% at 50% 30%, rgba(6,7,18,.72), rgba(6,7,18,.35) 70%, transparent 100%);}
 
-/* sidebar */
-section[data-testid="stSidebar"] {background:linear-gradient(180deg,#0e1024 0%,#0a0b17 100%); border-right:1px solid var(--line);}
-.brand {display:flex; align-items:center; gap:.7rem; margin:.2rem 0 1.1rem;}
-.brand img {width:46px; height:46px; border-radius:12px; box-shadow:0 0 22px rgba(139,92,246,.45);}
-.brand .name {font-family:'Univermag', 'Manrope', sans-serif; font-weight:400; font-size:1.05rem; line-height:1.15; letter-spacing:.04em;
-  background:linear-gradient(90deg,#fff 0%,#c4b5fd 60%,#60a5fa 100%); -webkit-background-clip:text;
-  background-clip:text; -webkit-text-fill-color:transparent;}
-.brand .tag {font-size:.74rem; color:var(--muted); margin-top:.15rem;}
-.side-label {font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin:.9rem 0 .35rem;}
-section[data-testid="stSidebar"] div[role="radiogroup"] label {
-  padding:.48rem .65rem; border-radius:10px; margin-bottom:2px; width:100%; transition:background .15s ease;
+/* ---- animated background (BG_FX): fixed layer behind the whole app ---- */
+[data-testid="stElementContainer"]:has(.bg-fx) {position:absolute; height:0; margin:0; padding:0;}
+.bg-fx {position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 12% 8%, rgba(109,40,217,.22), transparent 65%),
+    radial-gradient(900px 520px at 92% 82%, rgba(37,99,235,.24), transparent 65%),
+    radial-gradient(1200px 700px at 50% 45%, #070816 0%, var(--bg) 70%);}
+.room {position:absolute; inset:0; perspective:420px; perspective-origin:50% 46%; animation:sway 16s ease-in-out infinite alternate;}
+/* the 'camera' drifts a little, so the room slowly turns */
+@keyframes sway {0% {perspective-origin:44% 42%;} 50% {perspective-origin:56% 48%;} 100% {perspective-origin:48% 54%;}}
+.wall {position:absolute; --L:1800px;
+  background-image:linear-gradient(rgba(160,140,240,.42) 1px, transparent 1px),
+                   linear-gradient(90deg, rgba(160,140,240,.42) 1px, transparent 1px);
+  background-size:90px 90px;}
+.wall i {position:absolute; background:#ff5fd2; box-shadow:0 0 16px 4px rgba(255,95,210,.65), 0 0 40px 10px rgba(34,211,238,.18);
+  animation:4.2s cubic-bezier(.45,0,.55,1) infinite alternate;}
+.floor {left:0; right:0; bottom:0; height:var(--L); transform-origin:50% 100%; transform:rotateX(90deg);
+  -webkit-mask-image:linear-gradient(to top, #000, transparent 90%); mask-image:linear-gradient(to top, #000, transparent 90%);}
+.ceil {left:0; right:0; top:0; height:var(--L); transform-origin:50% 0; transform:rotateX(-90deg);
+  -webkit-mask-image:linear-gradient(to bottom, #000, transparent 90%); mask-image:linear-gradient(to bottom, #000, transparent 90%);}
+.wl {top:0; bottom:0; left:0; width:var(--L); transform-origin:0 50%; transform:rotateY(90deg);
+  -webkit-mask-image:linear-gradient(to right, #000, transparent 90%); mask-image:linear-gradient(to right, #000, transparent 90%);}
+.wr {top:0; bottom:0; right:0; width:var(--L); transform-origin:100% 50%; transform:rotateY(-90deg);
+  -webkit-mask-image:linear-gradient(to left, #000, transparent 90%); mask-image:linear-gradient(to left, #000, transparent 90%);}
+/* the scan frame starts at the far end of every wall and comes towards the viewer, all four in sync */
+.floor i {left:0; right:0; top:0; height:5px; animation-name:scanF;}
+.ceil i {left:0; right:0; bottom:0; height:5px; animation-name:scanC;}
+.wl i {top:0; bottom:0; right:0; width:5px; animation-name:scanL;}
+.wr i {top:0; bottom:0; left:0; width:5px; animation-name:scanR;}
+@keyframes scanF {0% {transform:translateY(0); opacity:0;} 10%,90% {opacity:1;} 100% {transform:translateY(var(--L)); opacity:0;}}
+@keyframes scanC {0% {transform:translateY(0); opacity:0;} 10%,90% {opacity:1;} 100% {transform:translateY(calc(-1 * var(--L))); opacity:0;}}
+@keyframes scanL {0% {transform:translateX(0); opacity:0;} 10%,90% {opacity:1;} 100% {transform:translateX(calc(-1 * var(--L))); opacity:0;}}
+@keyframes scanR {0% {transform:translateX(0); opacity:0;} 10%,90% {opacity:1;} 100% {transform:translateX(var(--L)); opacity:0;}}
+/* text never melts into a bright wave: dark halo around page text, drop-shadow for gradient headings */
+.block-container {text-shadow:0 1px 10px rgba(5,6,15,.95), 0 0 2px rgba(5,6,15,.9);}
+.page-head h1, .page-head h1 * {text-shadow:none !important; filter:none !important;}
+.page-head p {color:#b4b6d8 !important;}
+[data-testid="stElementContainer"]:has(.fx-js), [data-testid="stHtml"]:has(.fx-js) {position:absolute !important; height:0 !important; margin:0 !important; padding:0 !important; overflow:hidden;}
+/* "Star border": a light runs along the edge of the main generate button */
+@property --sb-ang {syntax:'<angle>'; inherits:false; initial-value:0deg;}
+.stApp button[kind="primaryFormSubmit"] {
+  border:2px solid transparent !important;
+  background:linear-gradient(rgba(8,14,32,.92), rgba(8,14,32,.92)) padding-box,
+    conic-gradient(from var(--sb-ang), rgba(34,211,238,.35) 0 60%, #22d3ee 76%, #fff 82%, #e879f9 88%, rgba(34,211,238,.35) 94%) border-box !important;
+  animation:starBorder 3.2s linear infinite;}
+@keyframes starBorder {to {--sb-ang:360deg;}}
+.stApp button[kind="primaryFormSubmit"]:hover {border-color:transparent !important;}
+@media (prefers-reduced-motion: reduce) {
+  .bg-fx *, .page-head h1, button[kind="primaryFormSubmit"] {animation:none !important;}
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {background:rgba(139,92,246,.10);}
-section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
-  background:linear-gradient(90deg,rgba(59,130,246,.18),rgba(139,92,246,.22)); box-shadow:inset 0 0 0 1px var(--line);
+
+/* top bar: frosted glass strip with brand, section tabs and the AI pop-over */
+.st-key-topbar {position:sticky; top:.4rem; z-index:50; padding:.45rem .9rem; margin-bottom:.6rem;
+  background:rgba(9,10,24,.72); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.35);}
+.brand {display:flex; align-items:center; gap:.6rem;}
+.brand img {width:38px; height:38px; border-radius:10px; box-shadow:0 0 18px rgba(139,92,246,.45);}
+.brand .name {font-family:'Univermag', 'Tektur', sans-serif; font-weight:400; font-size:1.15rem; line-height:1.15; letter-spacing:.05em;
+  color:#fff; -webkit-text-fill-color:#fff;
+  text-shadow:0 0 6px rgba(255,255,255,.55), 0 0 14px rgba(236,72,153,.7), 0 0 28px rgba(139,92,246,.6);}
+.brand .tag {font-size:.7rem; color:var(--muted); margin-top:.1rem; white-space:nowrap;}
+.brand .name {white-space:nowrap;}
+@media (max-width: 1100px) {.brand .tag {display:none;}}
+/* tablet width: the name would run into the tabs, so only the icon stays */
+@media (min-width: 641px) and (max-width: 1000px) {.brand .name {display:none;}}
+.side-label {font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin:.4rem 0 .35rem;}
+/* section tabs: the horizontal radio, without its dots */
+.st-key-topbar div[role="radiogroup"] {flex-wrap:nowrap !important; gap:.15rem !important; justify-content:safe center;
+  overflow-x:auto; scrollbar-width:none;}
+.st-key-topbar div[role="radiogroup"]::-webkit-scrollbar {display:none;}
+.st-key-topbar div[role="radiogroup"] label {padding:.4rem .6rem; border-radius:10px; margin:0 !important; white-space:nowrap;
+  border:1px solid transparent; transition:background .15s ease, border-color .15s ease;}
+.st-key-topbar div[role="radiogroup"] label:hover {background:rgba(34,211,238,.08);}
+.st-key-topbar div[role="radiogroup"] label:has(input:checked) {background:rgba(34,211,238,.10); border-color:rgba(34,211,238,.55);
+  box-shadow:0 0 14px rgba(34,211,238,.25);}
+.st-key-topbar div[role="radiogroup"] label:has(input:checked) p {color:#a5f3fc !important; text-shadow:0 0 8px rgba(34,211,238,.5);}
+.st-key-topbar label[data-testid="stRadioOption"] > div > div:first-child:not(:last-child) {display:none;}
+.st-key-topbar label[data-testid="stRadioOption"] p {font-size:.9rem;}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] {display:none !important;}
+/* no "Press Enter to submit form" / "Press Ctrl+Enter to apply" hints inside inputs: they overlap the text */
+[data-testid="InputInstructions"] {display:none !important;}
+@media (max-width: 640px) {
+  .st-key-topbar {position:static; padding:.5rem .6rem;}
+  /* phone: every tab visible at once as a 3-column grid instead of a hidden sideways scroll */
+  .st-key-topbar div[role="radiogroup"] {display:grid !important; grid-template-columns:repeat(3, 1fr); gap:.3rem !important;
+    overflow:visible; width:100%;}
+  .st-key-topbar [data-testid="stRadio"], .st-key-topbar [data-testid="stRadio"] > div,
+  .st-key-topbar [data-testid="stElementContainer"] {width:100% !important;}
+  .st-key-topbar .brand {justify-content:center;}
+  .st-key-topbar div[role="radiogroup"] label {justify-content:center; padding:.45rem .2rem; border-color:var(--line);}
+  .st-key-topbar label[data-testid="stRadioOption"] p {font-size:.82rem; text-align:center; width:100%;}
+  .st-key-topbar label[data-testid="stRadioOption"] > div {flex:1; display:flex; justify-content:center; text-align:center;}
 }
-section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child {display:none;}
 
 /* page head */
-.page-head h1 span {font-family:inherit !important;}
-.page-head h1 {margin:0; font-size:1.9rem; font-family:'Univermag', 'Manrope', sans-serif !important; font-weight:400 !important; letter-spacing:.05em;}
+.page-head h1 span {font-family:inherit !important; color:inherit !important; -webkit-text-fill-color:inherit !important;}
+.page-head h1 {margin:0; font-size:2.1rem; font-family:'Tektur', sans-serif !important; font-weight:600 !important; letter-spacing:-.01em;
+  background:linear-gradient(90deg,#fff 0%,#c4b5fd 25%,#60a5fa 50%,#c4b5fd 75%,#fff 100%); background-size:200% 100%;
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:titleShine 10s linear infinite;}
+@keyframes titleShine {from {background-position:0% 50%;} to {background-position:200% 50%;}}
 .mode-cmp {width:100%; border-collapse:collapse; font-size:.85rem; margin:-.2rem 0 1rem;}
 .mode-cmp th, .mode-cmp td {border:none !important; padding:.35rem .7rem; text-align:left; vertical-align:top; color:var(--muted);}
 .mode-cmp tr + tr th, .mode-cmp tr + tr td {border-top:1px solid rgba(139,92,246,.15) !important;}
 .mode-cmp th:first-child {width:16%; font-weight:600; white-space:nowrap;}
 .mode-cmp td {color:var(--text);}
-.angle-title {font-family:'Univermag', 'Manrope', sans-serif; font-size:1.05rem; letter-spacing:.05em; margin:.1rem 0 .5rem;}
+.angle-title {font-family:'Tektur', sans-serif; font-weight:600; font-size:1.05rem; margin:.1rem 0 .5rem;}
 .page-head p {color:var(--muted); margin:.3rem 0 1.2rem; font-size:1rem;}
 .grad-text {background:var(--grad); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;}
 
 /* cards & containers */
 div[data-testid="stVerticalBlockBorderWrapper"]:has(> div > div > div.card-marker),
 div[data-testid="stForm"], div[data-testid="stExpander"] details {
-  background:rgba(17,19,42,.72) !important; border:1px solid var(--line) !important; border-radius:16px !important;
+  background:rgba(12,14,34,.82) !important; border:1px solid var(--line) !important; border-radius:16px !important;
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
 }
+div[data-testid="stForm"], div[data-testid="stVerticalBlockBorderWrapper"], div[data-testid="stVerticalBlock"][class*="border"] {
+  transition:border-color .25s ease, box-shadow .25s ease;
+}
+div[data-testid="stForm"]:hover {border-color:rgba(139,92,246,.45) !important; box-shadow:0 14px 44px rgba(59,130,246,.12);}
 div[data-testid="stVerticalBlockBorderWrapper"] {border-color:var(--line) !important; border-radius:16px !important;}
 .step {display:flex; gap:.8rem; padding:.8rem 0; border-bottom:1px solid var(--line);}
 .step:last-child {border-bottom:none;}
@@ -275,12 +401,15 @@ button[data-testid*="secondary"], .stDownloadButton > button {
 button[data-testid*="secondary"]:hover, .stDownloadButton > button:hover {
   transform:translateY(-1px); border-color:var(--violet) !important; box-shadow:0 6px 18px rgba(139,92,246,.25);
 }
+/* primary buttons: dark glass with a neon cyan edge and glow (cyberpunk), not a candy gradient */
 button[data-testid*="primary"], button[kind="primary"], button[kind="primaryFormSubmit"] {
-  background:var(--grad) !important; border:none !important; color:#fff !important;
-  box-shadow:0 6px 20px rgba(99,102,241,.35);
+  background:rgba(8,14,32,.85) !important; border:1px solid rgba(34,211,238,.55) !important; color:#a5f3fc !important;
+  box-shadow:0 0 14px rgba(34,211,238,.22), inset 0 0 12px rgba(34,211,238,.08);
+  letter-spacing:.04em; text-shadow:0 0 8px rgba(34,211,238,.55) !important;
 }
-button[data-testid*="primary"]:hover, button[kind="primaryFormSubmit"]:hover {
-  transform:translateY(-1px); filter:brightness(1.08); box-shadow:0 10px 26px rgba(139,92,246,.45);
+button[data-testid*="primary"]:hover, button[kind="primary"]:hover, button[kind="primaryFormSubmit"]:hover {
+  transform:translateY(-1px); color:#ecfeff !important; border-color:#22d3ee !important;
+  box-shadow:0 0 22px rgba(34,211,238,.45), inset 0 0 18px rgba(34,211,238,.16);
 }
 button[data-testid^="stBaseButton"]:active {transform:scale(.97) !important;}
 div[data-baseweb="select"] > div, div[data-baseweb="input"], div[data-baseweb="textarea"], textarea {
@@ -426,7 +555,7 @@ def quick_check(text: str, platform: str, field: str) -> None:
 @st.dialog("Як це працює", width="large")
 def how_it_works() -> None:
     steps = [
-        ("Опиши товар", "Демо-шаблони або справжній ШІ (Gemini, DeepSeek, Claude) пишуть кілька варіантів."),
+        ("Опиши товар", "Демо-шаблони або Gemini (безкоштовний ключ від Google) пишуть кілька варіантів."),
         ("Код перевіряє кожен текст", "Ліміти символів, емодзі, КАПС, телефони, медичні обіцянки, заборонені товари. "
                                        "Перевіряє не інша нейромережа, а звичайний код: щоразу однаково."),
         ("Вердикт із джерелом", "🟢 чисто · 🔵 перевір вручну · 🔴 порушення. До кожного правила є посилання на сторінку платформи."),
@@ -440,7 +569,7 @@ def how_it_works() -> None:
     st.caption("Зелений вердикт означає лише, що текст пройшов формальні правила. Схвалення реклами гарантує тільки платформа.")
 
 
-# ---------------------------------------------------------------- sidebar --
+# ------------------------------------------------------------ AI settings --
 def make_provider():
     if mode == DEMO:
         return DemoProvider()
@@ -466,47 +595,127 @@ def connection_check() -> None:
             st.error(f"Не вдалося підключитись: {exc}")
 
 
-with st.sidebar:
-    if LOGO.exists():
-        import base64
+# Top bar instead of a sidebar: the sidebar hid part of the background and pushed the page off-centre.
+# Brand on the left, sections as tabs in the middle, AI settings in a pop-over on the right.
+if LOGO.exists():
+    import base64
 
-        logo_b64 = base64.b64encode(LOGO.read_bytes()).decode()
-        logo_html = f"<img src='data:image/png;base64,{logo_b64}' alt=''>"
-    else:
-        logo_html = ""
-    st.markdown(
+    logo_html = f"<img src='data:image/png;base64,{base64.b64encode(LOGO.read_bytes()).decode()}' alt=''>"
+else:
+    logo_html = ""
+with st.container(key="topbar"):
+    c_brand, c_nav, c_ai = st.columns([1.7, 5.6, 1.2], vertical_alignment="center")
+    c_brand.markdown(
         f"<div class='brand'>{logo_html}<div><div class='name'>AdCraft AI</div>"
         "<div class='tag'>ШІ пише · код перевіряє</div></div></div>",
         unsafe_allow_html=True,
     )
-    nav = st.radio("Розділ", list(NAV), format_func=NAV.get, key="nav", label_visibility="collapsed")
-
-    st.markdown("<div class='side-label'>Хто пише тексти</div>", unsafe_allow_html=True)
-    mode = st.selectbox("Хто пише тексти", [DEMO, *AI_MODES], key="mode", label_visibility="collapsed")
-    api_key = model_name = ""
-    if mode == DEMO:
-        st.caption("Шаблони з твоїх слів, без ключа. Кілька «поганих» варіантів підмішано навмисно, щоб було видно, що ловить перевірка.")
-    else:
-        cfg = AI_MODES[mode]
-        api_key = st.text_input(
-            f"Ключ {mode.split(' (')[0]}",
-            type="password",
-            value=os.environ.get(cfg["env"], ""),
-            placeholder=cfg["placeholder"],
-            key=f"api_key_{mode}",
-        )
-        model_name = st.text_input("Модель", value=cfg["model"], key=f"model_{mode}")
-        connection_check()
-        with st.expander("Як отримати ключ", expanded=not api_key.strip()):
-            st.markdown("\n".join(f"{n}. {s}" for n, s in enumerate(cfg["guide"], 1)))
-            st.caption(f"{cfg['note']} Назви моделей: [документація]({cfg['models']}).")
-
-    st.markdown("<div class='side-label'>Довідка</div>", unsafe_allow_html=True)
-    if st.button("Як це працює", **BTN_STRETCH):
-        how_it_works()
+    with c_nav:
+        nav = st.radio("Розділ", list(NAV), format_func=NAV_TAB.get, key="nav", horizontal=True,
+                       label_visibility="collapsed")
+    writer = st.session_state.get("mode", DEMO).split(" (")[0]
+    with c_ai.popover(f"ШІ: {writer}", width="stretch"):
+        st.markdown("<div class='side-label'>Хто пише тексти</div>", unsafe_allow_html=True)
+        mode = st.selectbox("Хто пише тексти", [DEMO, *AI_MODES], key="mode", label_visibility="collapsed")
+        api_key = model_name = ""
+        if mode == DEMO:
+            st.caption("Шаблони з твоїх слів, без ключа. Кілька «поганих» варіантів підмішано навмисно, щоб було видно, що ловить перевірка.")
+        else:
+            cfg = AI_MODES[mode]
+            api_key = st.text_input(
+                f"Ключ {mode.split(' (')[0]}",
+                type="password",
+                value=os.environ.get(cfg["env"], ""),
+                placeholder=cfg["placeholder"],
+                key=f"api_key_{mode}",
+            )
+            model_name = st.text_input("Модель", value=cfg["model"], key=f"model_{mode}")
+            connection_check()
+            with st.expander("Як отримати ключ", expanded=not api_key.strip()):
+                st.markdown("\n".join(f"{n}. {s}" for n, s in enumerate(cfg["guide"], 1)))
+                st.caption(f"{cfg['note']} Назви моделей: [документація]({cfg['models']}).")
+        st.markdown("<div class='side-label'>Довідка</div>", unsafe_allow_html=True)
+        if st.button("Як це працює", **BTN_STRETCH):
+            how_it_works()
 
 
 # ============================================================== sections ===
+DEMO_DIR = HERE / "static"  # served by Streamlit as app/static/<name> (see .streamlit/config.toml)
+REPO_URL = "https://github.com/hypershade777/adcraft-ai"
+HOME_FEATURES = (
+    ("generate", "Генерація", "Опис товару → десятки заголовків і описів. Кожен рядок одразу зелений або червоний: код перевірив ліміти й заборонені прийоми."),
+    ("angles", "5 кутів + «Ще схожі»", "Для Meta і TikTok: 5 різних ідей подачі з написами на екран і ТЗ дизайнеру. Сподобався варіант — ще 3 схожі, теж перевірені."),
+    ("check", "Перевірка тексту", "Встав будь-яку рекламу: правила дають вердикт і колір рамки, ШІ додає другу думку, а кнопка виправлення переписує текст."),
+    ("rules", "Правила з джерелами", "Кожне правило має посилання на сторінку платформи й рівень довіри. Монітор показує, коли платформа змінила текст політики."),
+)
+HOME_CSS = """<style>
+.page-head.hero {text-align:center; margin:1.6rem auto 1.2rem; max-width:860px;}
+.page-head.hero h1 {font-size:clamp(2.1rem, 6vw, 3.9rem); line-height:1.08; text-transform:uppercase; letter-spacing:.02em;}
+.page-head.hero p {font-size:1.05rem; margin-top:.8rem;}
+.feat {border:1px solid var(--line); border-radius:16px; padding:1rem 1.1rem; margin-bottom:1rem;
+  background:rgba(9,10,24,.62); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);}
+.feat {display:flex; gap:1.4rem; align-items:center;}
+.feat.rev {flex-direction:row-reverse;}
+.feat .m {flex:0 0 62%;}
+.feat .t {flex:1;}
+.feat .t p {font-size:1rem;}
+@media (max-width: 640px) {.feat, .feat.rev {flex-direction:column; align-items:stretch;} .feat .m {flex-basis:auto;}}
+.feat h3 {margin:0 0 .45rem; font-size:1.4rem; color:#f5f3ff; font-family:'Tektur', sans-serif !important;}
+.feat p {margin:0; color:var(--muted); font-size:.92rem; line-height:1.45;}
+.feat img {width:100%; border-radius:10px; border:1px solid var(--line); margin-bottom:.7rem; display:block;}
+.feat .ph {aspect-ratio:16/9; border-radius:10px; border:1px dashed var(--line); margin-bottom:.7rem;
+  display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:.8rem;}
+.steps {display:grid; grid-template-columns:repeat(3, 1fr); gap:.8rem; margin:.4rem 0 1.2rem;}
+.hstep {border:1px solid var(--line); border-radius:14px; padding:.8rem .9rem; background:rgba(9,10,24,.55);}
+.hstep .k {color:#f9a8d4; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; margin-bottom:.25rem;}
+.hstep .v {color:#e5e7eb; font-size:.9rem;}
+.honest {border:1px solid rgba(236,72,153,.55); border-radius:14px; padding:.8rem 1rem; background:rgba(236,72,153,.08);
+  color:#fce7f3; font-size:.92rem; box-shadow:0 0 18px rgba(236,72,153,.15);}
+@media (max-width: 640px) {.steps {grid-template-columns:1fr;}}
+</style>"""
+
+
+def go_to(section: str) -> None:
+    st.session_state["nav"] = section
+
+
+def section_home() -> None:
+    st.markdown(HOME_CSS, unsafe_allow_html=True)
+    st.markdown(
+        "<div class='page-head hero'><h1>ШІ пише рекламу. Код перевіряє.</h1>"
+        f"<p>{esc(NAV_INTRO['home'])}</p></div>",
+        unsafe_allow_html=True,
+    )
+    _, b1, b2, _ = st.columns([1, 1.3, 1.1, 1])  # centred under the hero title
+    b1.button("Спробувати генерацію", type="primary", on_click=go_to, args=("gen",), **BTN_STRETCH)
+    b2.link_button("Код на GitHub", REPO_URL, **BTN_STRETCH)
+
+    st.markdown(
+        "<div class='steps'>"
+        "<div class='hstep'><div class='k'>1 · ШІ</div><div class='v'>Gemini або демо-шаблони пишуть варіанти</div></div>"
+        "<div class='hstep'><div class='k'>2 · Правила</div><div class='v'>Звичайний код міряє довжину, шукає заборонені прийоми платформи</div></div>"
+        "<div class='hstep'><div class='k'>3 · Вердикт</div><div class='v'>Зелений / жовтий / червоний, з поясненням і посиланням на джерело</div></div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    # one feature per row, demo big on one side and text on the other (sides alternate)
+    for i, (slug, title, text) in enumerate(HOME_FEATURES):
+        gif = DEMO_DIR / f"{slug}.webp"
+        media = (f"<img src='app/static/{slug}.webp' alt='{esc(title)}' loading='lazy'>"
+                 if gif.exists() else "<div class='ph'>демо скоро</div>")
+        st.markdown(f"<div class='feat{' rev' if i % 2 else ''}'><div class='m'>{media}</div>"
+                    f"<div class='t'><h3>{esc(title)}</h3><p>{esc(text)}</p></div></div>",
+                    unsafe_allow_html=True)
+
+    st.markdown(
+        "<div class='honest'><b>Чесно:</b> це pet-проєкт лише для демонстрації навичок, не бізнес і не сервіс. Сам ним користуюсь, коли пишу рекламу. "
+        "Підключити можна Gemini: ключ безкоштовний, вставляєш його вручну у віконці «ШІ: …» вгорі. Ключ ніде не зберігається і мені не видно: він живе лише у твоїй відкритій сесії, поки ти на сторінці, і йде тільки в запити до Google. "
+        "Без ключа все працює в демо-режимі на шаблонах.</div>",
+        unsafe_allow_html=True,
+    )
+
+
 MODE_ROWS = (
     ("Що отримаєш", "Багато коротких заголовків і описів у межах лімітів",
      "5 різних ідей подачі: текст, написи на екран і ТЗ дизайнеру"),
@@ -642,7 +851,7 @@ def text_row(t: str, platform: str, field: str, key: str, show_field: bool = Fal
         return  # one level of "similar" is enough; deeper nesting gets unreadable
     no_ai = mode == DEMO or not api_key.strip()
     e.button("Ще схожі", key=f"sim_{key}", on_click=load_similar, args=(key, t, platform, field), disabled=no_ai,
-             help="Потрібен ключ ШІ: обери модель у панелі зліва." if no_ai else "ШІ напише 3 варіанти в тому ж дусі, код їх перевірить.",
+             help="Потрібен ключ ШІ: встав ключ Gemini у віконці «ШІ: …» вгорі." if no_ai else "ШІ напише 3 варіанти в тому ж дусі, код їх перевірить.",
              **BTN_STRETCH)
     box = st.session_state.get("similar", {}).get(key)
     if box and box["src"] == t:
@@ -734,7 +943,7 @@ def section_check() -> None:
         rev = ai_review(platform, field, text) if has_ai else None
         issues = verdict(platform, field, text, ai=rev)
         if not has_ai:
-            st.caption("З ключем ШІ (панель зліва) текст разом із правилами перевірятиме ще й ШІ: "
+            st.caption("З ключем ШІ (віконце «ШІ: …» вгорі) текст разом із правилами перевірятиме ще й ШІ: "
                        "безглуздий зміст, неясна пропозиція, оманливі формулювання.")
         if not issues and rev and rev["notes"]:
             st.button("Переписати з урахуванням порад ШІ", key="ai_rewrite_notes", type="primary",
@@ -754,11 +963,11 @@ def section_check() -> None:
                 bcols[1].markdown("ШІ перепише текст під ці правила, а код перевірить результат.")
                 bcols[1].button(
                     "Запропонувати виправлення (ШІ)", key="ai_suggest", on_click=ai_suggest, disabled=no_ai,
-                    help="Обери Gemini, DeepSeek або Claude у панелі зліва та встав ключ." if no_ai else None,
+                    help="Обери Gemini у віконці «ШІ: …» вгорі та встав ключ." if no_ai else None,
                     **BTN_STRETCH,
                 )
                 if no_ai:
-                    bcols[1].caption("Доступно з ключем ШІ: обери модель у панелі зліва.")
+                    bcols[1].caption("Доступно з ключем ШІ: встав ключ Gemini у віконці «ШІ: …» вгорі.")
             if st.session_state.get("rewrite_error"):
                 st.error(f"ШІ не відповів: {st.session_state['rewrite_error']}")
 
@@ -790,7 +999,7 @@ def section_batch() -> None:
             type="csv",
         )
         try:
-            rows = read_products(upload) if upload else read_products(HERE / "products.csv")
+            rows = read_products(upload) if upload else read_products(io.StringIO(EXAMPLE_CSV))
         except ValueError as exc:
             st.error(str(exc))
             rows = []
@@ -933,6 +1142,7 @@ def section_monitor() -> None:
 
 
 {
+    "home": section_home,
     "gen": section_generate,
     "check": section_check,
     "batch": section_batch,

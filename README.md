@@ -1,6 +1,6 @@
 ﻿# AdCraft AI
 
-**Live demo: https://adcraft-ai.streamlit.app** (works without a key in demo mode; paste a free Gemini key in the sidebar for real AI).
+**Live demo: https://adcraft-ai.streamlit.app** (works without a key in demo mode; paste a free Gemini key in the «ШІ: …» pop-over at the top for real AI).
 
 Generate ad copy for **Google Ads, Meta and TikTok**, then check every text against platform rules with **plain deterministic code, not another LLM**. Every verdict links to the policy page it comes from. An optional AI "second opinion" can add advisory notes on what regex cannot see (meaningless or misleading text), but it never changes the code's verdict.
 
@@ -9,7 +9,7 @@ Built with Claude as a pair-programming partner. Idea: LLMs write fluent ad copy
 ## How it works
 
 ```
-products.csv -> generate (demo templates or Claude) -> validate -> auto-fix (safe fixes only)
+input CSV -> generate (demo templates or Claude) -> validate -> auto-fix (safe fixes only)
              -> re-validate -> [optional: ask the model to rewrite] -> pass / fixed / needs review / rejected -> CSV
 ```
 
@@ -25,12 +25,12 @@ products.csv -> generate (demo templates or Claude) -> validate -> auto-fix (saf
 ```bash
 pip install -r requirements.txt
 streamlit run app.py                                  # web UI (one page, Ukrainian)
-python cli.py products.csv out.csv                    # command line
-python cli.py products.csv out.csv --provider claude  # needs ANTHROPIC_API_KEY (the web UI also supports Gemini and DeepSeek)
+python cli.py my_products.csv out.csv                  # command line
+python cli.py my_products.csv out.csv --provider claude  # needs ANTHROPIC_API_KEY (the web UI uses Gemini)
 python -m pytest                                      # 159 tests (rules, categories, creative pack, CSV encodings, UI flow, mocked AI calls)
 ```
 
-**Demo mode needs no API key.** It uses templates and deliberately mixes in some sloppy variants (emoji, ALL CAPS, phone numbers, "results in 14 days") to imitate typical LLM mistakes, so you can watch the validator catch them. In the web UI you can switch the text writer to **Gemini** (has a free tier), **DeepSeek** (very cheap, pay-per-token) or **Claude** by pasting an API key; the model name is editable. The rule-based validator is the same for every writer.
+**Demo mode needs no API key.** It uses templates and deliberately mixes in some sloppy variants (emoji, ALL CAPS, phone numbers, "results in 14 days") to imitate typical LLM mistakes, so you can watch the validator catch them. In the web UI you can switch the text writer to **Gemini** (free key from Google AI Studio) by pasting the key by hand; it is never stored, only kept in your open session. The model name is editable. The rule-based validator is the same for every writer.
 
 Input CSV columns: `product`, `usp` (required); `brand`, `cta`, `language` (`en` / `uk`) optional.
 
@@ -84,7 +84,7 @@ This is a dictionary check, not understanding. Synonyms, slang, typos and delibe
 
 - **Meta and TikTok character limits are third-party.** I could not find an official table; sources disagree (Meta description 25 vs 30, TikTok brand name 2-20 vs 4-40). I used the conservative value. Check Ads Manager before launch.
 - **Keyword checks are heuristics.** Medical, personal-attribute and comparative-claim checks are regex lists, not understanding. They produce "needs review", never "approved". A clean result does not mean the ad will be approved.
-- **The Gemini / DeepSeek / Claude paths are tested only with mocked HTTP calls**, not against the live services; default model names may need adjusting. Demo templates insert your words as-is, so Ukrainian grammar (cases) is not adjusted; a real model handles that.
+- **The Gemini path is covered by tests only with mocked HTTP calls**, not against the live services; default model names may need adjusting. Demo templates insert your words as-is, so Ukrainian grammar (cases) is not adjusted; a real model handles that.
 - Languages: English and Ukrainian only for the keyword lists and templates. The UI is in Ukrainian.
 - Claim checks (medical, time-frame promises, "best/guaranteed") on every platform are our own heuristics (`best-practice`), not quotes from platform policy; they always produce "needs review", never an automatic rejection.
 - TikTok monetised ad markets for Ukraine and Russia are closed (per TikTok's CIS policy handbook); the tool does not model per-region policy differences.
@@ -108,7 +108,7 @@ The same check is available in the UI (rules section). Pages rendered by JavaScr
 
 ## UI
 
-Dark navy/violet theme (`.streamlit/config.toml` + a CSS block in `app.py`). One section at a time, picked in the sidebar (generation, text check, CSV batch, rules, policy monitor), so there is no long page to scroll. The "Перевірити" button next to a generated text opens a quick-check window; from there the text can be opened in the full checker. The sidebar has a short how-to with direct links for getting a Gemini, DeepSeek or Claude API key.
+Dark navy/violet theme (`.streamlit/config.toml` + a CSS block in `app.py`). One section at a time, picked in the top bar (home, generation, text check, CSV batch, rules, policy monitor), so there is no long page to scroll. On phones the tabs become a 3×2 grid. The "Перевірити" button next to a generated text opens a quick-check window; from there the text can be opened in the full checker. The «ШІ: …» pop-over has a short how-to with direct links for getting a free Gemini API key.
 
 Fonts: Manrope (Google Fonts) for body text; Univermag (`assets/fonts/`, embedded as base64) only for the logo and section titles, because it is caps-only and hard to read in long text. Check the font's licence before redistributing it.
 

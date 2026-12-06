@@ -1,4 +1,4 @@
-"""Command line: python cli.py products.csv out.csv --platforms google_ads meta tiktok"""
+"""Command line: python cli.py my_products.csv out.csv --platforms google_ads meta tiktok"""
 import argparse
 from collections import Counter
 

@@ -443,6 +443,14 @@ def _decode(raw: bytes) -> str:
     return raw.decode("cp1252", errors="replace")
 
 
+# Example input shown in the CSV batch section when no file is uploaded (kept in code, no sample file in the repo).
+EXAMPLE_CSV = """product,brand,usp,cta,language
+Lumen Desk Lamp,Lumen,Eye-friendly light that adapts to your day,Shop now,en
+BrewBox Coffee Subscription,BrewBox,Freshly roasted beans delivered monthly,Start today,en
+Зелена Лавка,Зелена Лавка,Свіжі овочі з ферми щотижня,Замовте зараз,uk
+"""
+
+
 def read_products(source) -> List[dict]:
     """Read products from a path or file-like object. Required columns: product, usp.
 

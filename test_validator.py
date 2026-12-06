@@ -1,6 +1,6 @@
 import io
 
-from generator import DemoProvider, _context, read_products, run_batch
+from generator import EXAMPLE_CSV, DemoProvider, _context, read_products, run_batch
 from validator import autofix, has_errors, load_rules, validate_field, weighted_len
 
 RULES = load_rules()
@@ -99,7 +99,7 @@ def test_official_rules_carry_a_source_and_all_issues_have_labels():
 
 
 def test_demo_pipeline_is_deterministic_and_catches_sloppy_copy():
-    rows = read_products("products.csv")
+    rows = read_products(io.StringIO(EXAMPLE_CSV))
     first = run_batch(rows, list(RULES["platforms"]), DemoProvider(), RULES)
     second = run_batch(rows, list(RULES["platforms"]), DemoProvider(), RULES)
     assert first == second
