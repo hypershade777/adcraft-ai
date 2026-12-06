@@ -1,5 +1,7 @@
 ﻿# AdCraft AI
 
+**Live demo: https://adcraft-ai.streamlit.app** (works without a key in demo mode; paste a free Gemini key in the sidebar for real AI).
+
 Generate ad copy for **Google Ads, Meta and TikTok**, then check every text against platform rules with **plain deterministic code, not another LLM**. Every verdict links to the policy page it comes from. An optional AI "second opinion" can add advisory notes on what regex cannot see (meaningless or misleading text), but it never changes the code's verdict.
 
 Built with Claude as a pair-programming partner. Idea: LLMs write fluent ad copy that quietly breaks platform rules (too long, emoji, "BEST!!!", phone numbers, health claims). So the model is allowed to *write*, but only code is allowed to *judge*.
