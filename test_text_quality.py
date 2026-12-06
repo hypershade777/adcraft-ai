@@ -40,3 +40,25 @@ def test_profanity_levels_follow_platform_policy():
     assert rules_hit("meta", "Купуй, сука")["profanity"].severity == "error"
     tiktok = rules_hit("tiktok", "Купуй, сука")["profanity"]
     assert tiktok.severity == "review" and tiktok.confidence == "unverified"
+
+
+@pytest.mark.parametrize("text", ["попааа", "Кавааа зі знижкою", "Знижкиии на все"])
+def test_same_letter_three_times_needs_review(text):
+    assert rules_hit("meta", text)["gibberish"].severity == "review"
+
+
+@pytest.mark.parametrize("text", ["Ванна для купання", "Кава Aroma 1000 г", "Ссылка в профиле", "Масса 300 г"])
+def test_double_letters_are_fine(text):
+    assert "gibberish" not in rules_hit("meta", text)
+
+
+@pytest.mark.parametrize("platform", ["google_ads", "meta", "tiktok"])
+@pytest.mark.parametrize("text", ["Кава", "12345", "!!!"])
+def test_one_word_or_no_words_is_a_warning(platform, text):
+    issue = rules_hit(platform, text)["low_content"]
+    assert issue.severity == "warn"
+
+
+def test_two_words_are_enough_and_brand_name_may_be_one_word():
+    assert "low_content" not in rules_hit("meta", "Свіжа кава")
+    assert not [i for i in validate_field("tiktok", "brand_name", "Aroma", RULES) if i.rule == "low_content"]

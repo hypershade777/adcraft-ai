@@ -62,6 +62,34 @@
         "gibberish": {
           "url": "https://support.google.com/adspolicy/answer/6021546",
           "confidence": "official"
+        },
+        "low_content": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "vulgar": {
+          "url": "https://support.google.com/adspolicy/answer/6015406",
+          "confidence": "official"
+        },
+        "mixed_script": {
+          "url": "https://support.google.com/adspolicy/answer/6021546",
+          "confidence": "official"
+        },
+        "placeholder": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "broken_text": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "clickbait": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "unrealistic_promise": {
+          "url": "",
+          "confidence": "best-practice"
         }
       },
       "fields": {
@@ -124,6 +152,34 @@
             {
               "id": "gibberish",
               "severity": "review"
+            },
+            {
+              "id": "low_content",
+              "severity": "warn"
+            },
+            {
+              "id": "vulgar",
+              "severity": "review"
+            },
+            {
+              "id": "mixed_script",
+              "severity": "error"
+            },
+            {
+              "id": "placeholder",
+              "severity": "warn"
+            },
+            {
+              "id": "broken_text",
+              "severity": "warn"
+            },
+            {
+              "id": "clickbait",
+              "severity": "review"
+            },
+            {
+              "id": "unrealistic_promise",
+              "severity": "review"
             }
           ]
         },
@@ -182,6 +238,34 @@
             {
               "id": "gibberish",
               "severity": "review"
+            },
+            {
+              "id": "low_content",
+              "severity": "warn"
+            },
+            {
+              "id": "vulgar",
+              "severity": "review"
+            },
+            {
+              "id": "mixed_script",
+              "severity": "error"
+            },
+            {
+              "id": "placeholder",
+              "severity": "warn"
+            },
+            {
+              "id": "broken_text",
+              "severity": "warn"
+            },
+            {
+              "id": "clickbait",
+              "severity": "review"
+            },
+            {
+              "id": "unrealistic_promise",
+              "severity": "review"
             }
           ]
         }
@@ -224,6 +308,34 @@
           "confidence": "official"
         },
         "gibberish": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "low_content": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "vulgar": {
+          "url": "https://transparency.meta.com/policies/ad-standards/objectionable-content/profanity/",
+          "confidence": "official"
+        },
+        "mixed_script": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "placeholder": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "broken_text": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "clickbait": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "unrealistic_promise": {
           "url": "",
           "confidence": "best-practice"
         }
@@ -269,6 +381,34 @@
             {
               "id": "gibberish",
               "severity": "review"
+            },
+            {
+              "id": "low_content",
+              "severity": "warn"
+            },
+            {
+              "id": "vulgar",
+              "severity": "review"
+            },
+            {
+              "id": "mixed_script",
+              "severity": "review"
+            },
+            {
+              "id": "placeholder",
+              "severity": "warn"
+            },
+            {
+              "id": "broken_text",
+              "severity": "warn"
+            },
+            {
+              "id": "clickbait",
+              "severity": "review"
+            },
+            {
+              "id": "unrealistic_promise",
+              "severity": "review"
             }
           ]
         },
@@ -312,6 +452,34 @@
             {
               "id": "gibberish",
               "severity": "review"
+            },
+            {
+              "id": "low_content",
+              "severity": "warn"
+            },
+            {
+              "id": "vulgar",
+              "severity": "review"
+            },
+            {
+              "id": "mixed_script",
+              "severity": "review"
+            },
+            {
+              "id": "placeholder",
+              "severity": "warn"
+            },
+            {
+              "id": "broken_text",
+              "severity": "warn"
+            },
+            {
+              "id": "clickbait",
+              "severity": "review"
+            },
+            {
+              "id": "unrealistic_promise",
+              "severity": "review"
             }
           ]
         },
@@ -350,6 +518,34 @@
             },
             {
               "id": "gibberish",
+              "severity": "review"
+            },
+            {
+              "id": "low_content",
+              "severity": "warn"
+            },
+            {
+              "id": "vulgar",
+              "severity": "review"
+            },
+            {
+              "id": "mixed_script",
+              "severity": "review"
+            },
+            {
+              "id": "placeholder",
+              "severity": "warn"
+            },
+            {
+              "id": "broken_text",
+              "severity": "warn"
+            },
+            {
+              "id": "clickbait",
+              "severity": "review"
+            },
+            {
+              "id": "unrealistic_promise",
               "severity": "review"
             }
           ]
@@ -404,6 +600,34 @@
         "gibberish": {
           "url": "https://ads.tiktok.com/help/article/tiktok-ads-policy-ad-format-and-functionality",
           "confidence": "official"
+        },
+        "low_content": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "vulgar": {
+          "url": "https://ads.tiktok.com/help/article/tiktok-ads-policy-ad-format-and-functionality",
+          "confidence": "unverified"
+        },
+        "mixed_script": {
+          "url": "https://ads.tiktok.com/help/article/tiktok-ads-policy-ad-format-and-functionality",
+          "confidence": "official"
+        },
+        "placeholder": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "broken_text": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "clickbait": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "unrealistic_promise": {
+          "url": "",
+          "confidence": "best-practice"
         }
       },
       "fields": {
@@ -450,6 +674,34 @@
             {
               "id": "gibberish",
               "severity": "review"
+            },
+            {
+              "id": "low_content",
+              "severity": "warn"
+            },
+            {
+              "id": "vulgar",
+              "severity": "review"
+            },
+            {
+              "id": "mixed_script",
+              "severity": "review"
+            },
+            {
+              "id": "placeholder",
+              "severity": "warn"
+            },
+            {
+              "id": "broken_text",
+              "severity": "warn"
+            },
+            {
+              "id": "clickbait",
+              "severity": "review"
+            },
+            {
+              "id": "unrealistic_promise",
+              "severity": "review"
             }
           ]
         },
@@ -472,6 +724,18 @@
             {
               "id": "gibberish",
               "severity": "review"
+            },
+            {
+              "id": "vulgar",
+              "severity": "review"
+            },
+            {
+              "id": "mixed_script",
+              "severity": "review"
+            },
+            {
+              "id": "placeholder",
+              "severity": "warn"
             }
           ]
         }

@@ -27,7 +27,7 @@ pip install -r requirements.txt
 streamlit run app.py                                  # web UI (one page, Ukrainian)
 python cli.py my_products.csv out.csv                  # command line
 python cli.py my_products.csv out.csv --provider claude  # needs ANTHROPIC_API_KEY (the web UI uses Gemini)
-python -m pytest                                      # 159 tests (rules, categories, creative pack, CSV encodings, UI flow, mocked AI calls)
+python -m pytest                                      # 233 tests (rules, categories, creative pack, CSV encodings, UI flow, mocked AI calls)
 ```
 
 **Demo mode needs no API key.** It uses templates and deliberately mixes in some sloppy variants (emoji, ALL CAPS, phone numbers, "results in 14 days") to imitate typical LLM mistakes, so you can watch the validator catch them. In the web UI you can switch the text writer to **Gemini** (free key from Google AI Studio) by pasting the key by hand; it is never stored, only kept in your open session. The model name is editable. The rule-based validator is the same for every writer.
@@ -35,6 +35,8 @@ python -m pytest                                      # 159 tests (rules, catego
 Input CSV columns: `product`, `usp` (required); `brand`, `cta`, `language` (`en` / `uk`) optional.
 
 ## Where the rules come from
+
+Full checklist of what is checked and what honestly is not (in Ukrainian): [RULES_CHECKLIST.md](RULES_CHECKLIST.md).
 
 All limits and checks live in [`rules.json`](rules.json). Each carries a `source_url` and a confidence level:
 

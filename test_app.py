@@ -331,3 +331,21 @@ def test_policy_monitor_button_flags_changed_pages(monkeypatch, tmp_path):
     button(at, "Перевірити, чи змінились сторінки-джерела").click().run()
     assert not at.exception
     assert all(r["status"] == "changed" for r in at.session_state["monitor_results"])
+
+
+def test_link_only_access_hides_the_app_without_the_key():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.secrets["ACCESS_KEY"] = "secret-123"
+    at.run()
+    assert not at.radio and "запрошенням" in at.markdown[0].value
+    at.query_params["k"] = "wrong"
+    at.run()
+    assert not at.radio
+
+
+def test_link_with_the_key_opens_the_app():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.secrets["ACCESS_KEY"] = "secret-123"
+    at.query_params["k"] = "secret-123"
+    at.run()
+    assert at.radio and not at.exception

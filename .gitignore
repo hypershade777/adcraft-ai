@@ -8,3 +8,4 @@ HANDOFF.md
 # demo video (sent separately, too big for the repo)
 *.mp4
 .streamlit/secrets.toml
+*.wav

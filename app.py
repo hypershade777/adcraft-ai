@@ -3,6 +3,7 @@
 Верхня шапка: логотип, розділи-вкладки, віконце вибору ШІ та ключа. У головній частині показується лише обраний розділ,
 тож сторінку не треба гортати. Деталі перевірки відкриваються в модальному вікні.
 """
+import hmac
 import inspect
 import io
 import json
@@ -43,6 +44,35 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+
+
+# ------------------------------------------------------------ link-only access --
+# If ACCESS_KEY is set in Streamlit secrets, the app opens only via a link with ?k=<that key>.
+# Locally (no secrets) it stays open. The key is compared in constant time and never shown.
+def access_key() -> str:
+    try:
+        return str(st.secrets.get("ACCESS_KEY", "")).strip()
+    except Exception:  # no secrets file at all
+        return ""
+
+
+def require_access() -> None:
+    key = access_key()
+    if not key or st.session_state.get("_access_ok"):
+        return
+    if hmac.compare_digest(str(st.query_params.get("k", "")).encode(), key.encode()):
+        st.session_state["_access_ok"] = True
+        return
+    st.markdown(
+        "<div style='max-width:520px;margin:18vh auto;text-align:center'>"
+        "<h2>AdCraft AI</h2><p>Доступ лише за посиланням-запрошенням. "
+        "Якщо тобі його надіслали, відкрий посилання повністю.</p></div>",
+        unsafe_allow_html=True,
+    )
+    st.stop()
+
+
+require_access()
 rules = load_rules()
 platforms = rules["platforms"]
 
