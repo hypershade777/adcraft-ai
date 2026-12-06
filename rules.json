@@ -1,0 +1,683 @@
+{
+  "meta": {
+    "last_verified": "2026-12-06",
+    "note": "Every limit and check carries a source URL and a confidence level: 'official' (platform help/policy page), 'official-legacy' (official but old page, re-verify before relying on it) or 'third-party' (blog/tool, not confirmed by the platform). Severity: error = blocks the text, warn = shown but allowed, review = needs a human decision. 'categories': goods the platform bans (level error) or allows only with conditions (level review), detected by a word list in validator.py; 'unverified' means no rule was found on the official pages read."
+  },
+  "platforms": {
+    "google_ads": {
+      "label": "Google Ads (Responsive Search Ads)",
+      "generated_fields": [
+        "headline",
+        "description"
+      ],
+      "check_sources": {
+        "no_emoji": {
+          "url": "https://support.google.com/adspolicy/answer/14847994",
+          "confidence": "official"
+        },
+        "gimmick_symbols": {
+          "url": "https://support.google.com/adspolicy/answer/14847994",
+          "confidence": "official"
+        },
+        "no_exclamation": {
+          "url": "https://adwords.google.com.au/select/guidelines.html",
+          "confidence": "official-legacy"
+        },
+        "repeated_punct": {
+          "url": "https://adwords.google.com.au/select/guidelines.html",
+          "confidence": "official-legacy"
+        },
+        "symbol_substitution": {
+          "url": "https://adwords.google.com.au/select/guidelines.html",
+          "confidence": "official-legacy"
+        },
+        "phone_number": {
+          "url": "https://support.google.com/adspolicy/answer/176095",
+          "confidence": "official"
+        },
+        "spacing": {
+          "url": "https://support.google.com/adspolicy/answer/176095",
+          "confidence": "official"
+        },
+        "excessive_caps": {
+          "url": "https://support.google.com/adspolicy/answer/6021546",
+          "confidence": "official"
+        },
+        "medical_claims": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "timeframe_promise": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "comparative_claims": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "profanity": {
+          "url": "https://support.google.com/adspolicy/answer/6015406",
+          "confidence": "official"
+        },
+        "gibberish": {
+          "url": "https://support.google.com/adspolicy/answer/6021546",
+          "confidence": "official"
+        }
+      },
+      "fields": {
+        "headline": {
+          "min": 1,
+          "max": 30,
+          "limit_source": {
+            "url": "https://support.google.com/google-ads/answer/7684791",
+            "confidence": "official"
+          },
+          "checks": [
+            {
+              "id": "no_emoji",
+              "severity": "error"
+            },
+            {
+              "id": "gimmick_symbols",
+              "severity": "error"
+            },
+            {
+              "id": "no_exclamation",
+              "severity": "error"
+            },
+            {
+              "id": "repeated_punct",
+              "severity": "error"
+            },
+            {
+              "id": "symbol_substitution",
+              "severity": "error"
+            },
+            {
+              "id": "phone_number",
+              "severity": "error"
+            },
+            {
+              "id": "spacing",
+              "severity": "error"
+            },
+            {
+              "id": "excessive_caps",
+              "severity": "warn"
+            },
+            {
+              "id": "medical_claims",
+              "severity": "review"
+            },
+            {
+              "id": "timeframe_promise",
+              "severity": "review"
+            },
+            {
+              "id": "comparative_claims",
+              "severity": "review"
+            },
+            {
+              "id": "profanity",
+              "severity": "error"
+            },
+            {
+              "id": "gibberish",
+              "severity": "review"
+            }
+          ]
+        },
+        "description": {
+          "min": 1,
+          "max": 90,
+          "limit_source": {
+            "url": "https://support.google.com/google-ads/answer/7684791",
+            "confidence": "official"
+          },
+          "checks": [
+            {
+              "id": "no_emoji",
+              "severity": "error"
+            },
+            {
+              "id": "gimmick_symbols",
+              "severity": "error"
+            },
+            {
+              "id": "repeated_punct",
+              "severity": "error"
+            },
+            {
+              "id": "symbol_substitution",
+              "severity": "error"
+            },
+            {
+              "id": "phone_number",
+              "severity": "error"
+            },
+            {
+              "id": "spacing",
+              "severity": "error"
+            },
+            {
+              "id": "excessive_caps",
+              "severity": "warn"
+            },
+            {
+              "id": "medical_claims",
+              "severity": "review"
+            },
+            {
+              "id": "timeframe_promise",
+              "severity": "review"
+            },
+            {
+              "id": "comparative_claims",
+              "severity": "review"
+            },
+            {
+              "id": "profanity",
+              "severity": "error"
+            },
+            {
+              "id": "gibberish",
+              "severity": "review"
+            }
+          ]
+        }
+      }
+    },
+    "meta": {
+      "label": "Meta Ads (Facebook / Instagram feed)",
+      "generated_fields": [
+        "primary_text",
+        "headline",
+        "description"
+      ],
+      "check_sources": {
+        "personal_attributes": {
+          "url": "https://transparency.meta.com/policies/ad-standards/objectionable-content/privacy-violations-personal-attributes/",
+          "confidence": "official"
+        },
+        "medical_claims": {
+          "url": "https://transparency.meta.com/en-gb/policies/ad-standards/restricted-goods-services/health-wellness",
+          "confidence": "official"
+        },
+        "timeframe_promise": {
+          "url": "https://transparency.meta.com/en-gb/policies/ad-standards/restricted-goods-services/health-wellness",
+          "confidence": "official"
+        },
+        "repeated_punct": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "excessive_caps": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "comparative_claims": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "profanity": {
+          "url": "https://transparency.meta.com/policies/ad-standards/objectionable-content/profanity/",
+          "confidence": "official"
+        },
+        "gibberish": {
+          "url": "",
+          "confidence": "best-practice"
+        }
+      },
+      "fields": {
+        "primary_text": {
+          "min": 1,
+          "recommended": 125,
+          "max": 2200,
+          "limit_source": {
+            "url": "https://lettercounter.org/blog/facebook-instagram-ads-character-limits/",
+            "confidence": "third-party"
+          },
+          "checks": [
+            {
+              "id": "personal_attributes",
+              "severity": "review"
+            },
+            {
+              "id": "medical_claims",
+              "severity": "review"
+            },
+            {
+              "id": "timeframe_promise",
+              "severity": "review"
+            },
+            {
+              "id": "repeated_punct",
+              "severity": "warn"
+            },
+            {
+              "id": "excessive_caps",
+              "severity": "warn"
+            },
+            {
+              "id": "comparative_claims",
+              "severity": "review"
+            },
+            {
+              "id": "profanity",
+              "severity": "error"
+            },
+            {
+              "id": "gibberish",
+              "severity": "review"
+            }
+          ]
+        },
+        "headline": {
+          "min": 1,
+          "recommended": 40,
+          "max": 255,
+          "limit_source": {
+            "url": "https://lettercounter.org/blog/facebook-instagram-ads-character-limits/",
+            "confidence": "third-party"
+          },
+          "checks": [
+            {
+              "id": "personal_attributes",
+              "severity": "review"
+            },
+            {
+              "id": "medical_claims",
+              "severity": "review"
+            },
+            {
+              "id": "repeated_punct",
+              "severity": "warn"
+            },
+            {
+              "id": "excessive_caps",
+              "severity": "warn"
+            },
+            {
+              "id": "timeframe_promise",
+              "severity": "review"
+            },
+            {
+              "id": "comparative_claims",
+              "severity": "review"
+            },
+            {
+              "id": "profanity",
+              "severity": "error"
+            },
+            {
+              "id": "gibberish",
+              "severity": "review"
+            }
+          ]
+        },
+        "description": {
+          "min": 1,
+          "recommended": 30,
+          "max": 255,
+          "limit_source": {
+            "url": "https://lettercounter.org/blog/facebook-instagram-ads-character-limits/",
+            "confidence": "third-party"
+          },
+          "checks": [
+            {
+              "id": "personal_attributes",
+              "severity": "review"
+            },
+            {
+              "id": "medical_claims",
+              "severity": "review"
+            },
+            {
+              "id": "repeated_punct",
+              "severity": "warn"
+            },
+            {
+              "id": "timeframe_promise",
+              "severity": "review"
+            },
+            {
+              "id": "comparative_claims",
+              "severity": "review"
+            },
+            {
+              "id": "profanity",
+              "severity": "error"
+            },
+            {
+              "id": "gibberish",
+              "severity": "review"
+            }
+          ]
+        }
+      }
+    },
+    "tiktok": {
+      "label": "TikTok Ads (In-Feed)",
+      "generated_fields": [
+        "ad_text"
+      ],
+      "copied_fields": [
+        "brand_name"
+      ],
+      "check_sources": {
+        "symbol_substitution": {
+          "url": "https://ads.tiktok.com/resources/help/article/common-reasons-ads-fail-review?lang=en",
+          "confidence": "official"
+        },
+        "excessive_caps": {
+          "url": "https://ads.tiktok.com/resources/help/article/common-reasons-ads-fail-review?lang=en",
+          "confidence": "official"
+        },
+        "repeated_punct": {
+          "url": "https://ads.tiktok.com/resources/help/article/common-reasons-ads-fail-review?lang=en",
+          "confidence": "official"
+        },
+        "medical_claims": {
+          "url": "https://ads.tiktok.com/help/article/ad-policy-handbook-metap?lang=en",
+          "confidence": "official"
+        },
+        "comparative_claims": {
+          "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-misleading-and-false-content",
+          "confidence": "official"
+        },
+        "hashtags_links_mentions": {
+          "url": "https://admakeai.com/free-tools/tiktok-ad-character-counter",
+          "confidence": "third-party"
+        },
+        "no_emoji": {
+          "url": "https://tlinky.com/tiktok-ad-copy-character-limit/",
+          "confidence": "third-party"
+        },
+        "timeframe_promise": {
+          "url": "",
+          "confidence": "best-practice"
+        },
+        "profanity": {
+          "url": "https://ads.tiktok.com/help/article/tiktok-ads-policy-ad-format-and-functionality",
+          "confidence": "unverified"
+        },
+        "gibberish": {
+          "url": "https://ads.tiktok.com/help/article/tiktok-ads-policy-ad-format-and-functionality",
+          "confidence": "official"
+        }
+      },
+      "fields": {
+        "ad_text": {
+          "min": 1,
+          "max": 100,
+          "limit_source": {
+            "url": "https://admakeai.com/free-tools/tiktok-ad-character-counter",
+            "confidence": "third-party"
+          },
+          "checks": [
+            {
+              "id": "symbol_substitution",
+              "severity": "error"
+            },
+            {
+              "id": "hashtags_links_mentions",
+              "severity": "warn"
+            },
+            {
+              "id": "medical_claims",
+              "severity": "review"
+            },
+            {
+              "id": "comparative_claims",
+              "severity": "review"
+            },
+            {
+              "id": "repeated_punct",
+              "severity": "warn"
+            },
+            {
+              "id": "excessive_caps",
+              "severity": "warn"
+            },
+            {
+              "id": "timeframe_promise",
+              "severity": "review"
+            },
+            {
+              "id": "profanity",
+              "severity": "review"
+            },
+            {
+              "id": "gibberish",
+              "severity": "review"
+            }
+          ]
+        },
+        "brand_name": {
+          "min": 2,
+          "max": 20,
+          "limit_source": {
+            "url": "https://tlinky.com/tiktok-ad-copy-character-limit/",
+            "confidence": "third-party"
+          },
+          "checks": [
+            {
+              "id": "no_emoji",
+              "severity": "error"
+            },
+            {
+              "id": "profanity",
+              "severity": "review"
+            },
+            {
+              "id": "gibberish",
+              "severity": "review"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "categories": {
+    "adult": {
+      "google_ads": {
+        "level": "review",
+        "note": "Google обмежує: показ лише з урахуванням віку, місцевих законів і SafeSearch; у Display і YouTube не можна.",
+        "url": "https://support.google.com/adspolicy/answer/6023699",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "error",
+        "note": "Meta забороняє рекламу товарів для сексуального задоволення, зокрема секс-іграшок.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/health-wellness/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "error",
+        "note": "TikTok забороняє рекламу сексуальних товарів.",
+        "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-adult-content",
+        "confidence": "official"
+      }
+    },
+    "weapons": {
+      "google_ads": {
+        "level": "error",
+        "note": "Google забороняє рекламу вогнепальної зброї та її основних частин (є вузькі винятки).",
+        "url": "https://support.google.com/adspolicy/answer/6014299",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "error",
+        "note": "Meta забороняє рекламувати продаж чи використання зброї та набоїв.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/weapons-ammunitions-explosives/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "error",
+        "note": "TikTok забороняє рекламу зброї, її частин і набоїв.",
+        "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-dangerous-products-or-services",
+        "confidence": "official"
+      }
+    },
+    "explosives": {
+      "google_ads": {
+        "level": "error",
+        "note": "Google забороняє рекламу вибухових товарів і феєрверків.",
+        "url": "https://support.google.com/adspolicy/answer/6014299",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "error",
+        "note": "Meta забороняє рекламу вибухівки, зокрема феєрверків.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/weapons-ammunitions-explosives/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "error",
+        "note": "TikTok забороняє рекламу вибухових і легкозаймистих товарів, зокрема феєрверків.",
+        "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-dangerous-products-or-services",
+        "confidence": "official"
+      }
+    },
+    "drugs": {
+      "google_ads": {
+        "level": "error",
+        "note": "Google забороняє рекламу речовин, що змінюють стан свідомості для розваги.",
+        "url": "https://support.google.com/adspolicy/answer/6014299",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "error",
+        "note": "Meta забороняє рекламу нелегальних і рекреаційних наркотиків.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/drugs-pharmaceuticals/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "error",
+        "note": "TikTok забороняє рекламу рекреаційних наркотиків.",
+        "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-dangerous-products-or-services",
+        "confidence": "official"
+      }
+    },
+    "prescription": {
+      "google_ads": {
+        "level": "review",
+        "note": "Google дозволяє лише із сертифікацією і в дозволених країнах; опіоїди заборонені.",
+        "url": "https://support.google.com/adspolicy/answer/176031",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "review",
+        "note": "Meta дозволяє лише із сертифікацією LegitScript, дозволом Meta, для 18+ і в окремих країнах.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/drugs-pharmaceuticals/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "review",
+        "note": "TikTok дозволяє лише в окремих країнах (США, Канада) з умовами; в інших заборонено.",
+        "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-dangerous-products-or-services",
+        "confidence": "official"
+      }
+    },
+    "tobacco": {
+      "google_ads": {
+        "level": "error",
+        "note": "Google забороняє тютюн і товари, що імітують куріння.",
+        "url": "https://support.google.com/adspolicy/answer/6014299",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "error",
+        "note": "Meta забороняє рекламу тютюну, нікотину та електронних сигарет.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/tobacco-related-products/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "error",
+        "note": "TikTok забороняє рекламу тютюну, електронних сигарет і вейпів.",
+        "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-dangerous-products-or-services",
+        "confidence": "official"
+      }
+    },
+    "alcohol": {
+      "google_ads": {
+        "level": "review",
+        "note": "Google дозволяє лише в дозволених країнах; для частини — потрібна сертифікація.",
+        "url": "https://support.google.com/adspolicy/answer/6012382",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "review",
+        "note": "Meta дозволяє лише з таргетингом за віком і країною; у деяких країнах заборонено.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/alcohol/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "review",
+        "note": "TikTok дозволяє лише з ліцензіями регуляторів і за умовами платформи.",
+        "url": "https://ads.tiktok.com/help/article/tiktok-ads-policy-alcohol",
+        "confidence": "official"
+      }
+    },
+    "gambling": {
+      "google_ads": {
+        "level": "review",
+        "note": "Google дозволяє лише із сертифікацією Google і ліцензією в країні показу.",
+        "url": "https://support.google.com/adspolicy/answer/6018017",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "review",
+        "note": "Meta дозволяє лише після отримання дозволу Meta і без аудиторії до 18 років.",
+        "url": "https://transparency.meta.com/policies/ad-standards/content-specific-restrictions/gambling",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "review",
+        "note": "TikTok дозволяє лише в окремих країнах, де азартні ігри легальні, із сертифікацією.",
+        "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-gambling-and-games",
+        "confidence": "official"
+      }
+    },
+    "fake_documents": {
+      "google_ads": {
+        "level": "error",
+        "note": "Google забороняє рекламу виготовлення підроблених документів (паспорти, дипломи).",
+        "url": "https://support.google.com/adspolicy/answer/6016086",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "error",
+        "note": "Meta забороняє рекламу виготовлення і продажу підроблених документів.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/prohibited-documents-and-financial-services/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "review",
+        "note": "На сторінках політик TikTok, які ми прочитали, окремого правила не знайшли — звір вручну.",
+        "url": "https://ads.tiktok.com/help/article/tiktok-ads-policy-other-products-and-services",
+        "confidence": "unverified"
+      }
+    },
+    "unsafe_supplements": {
+      "google_ads": {
+        "level": "error",
+        "note": "Google забороняє непогоджені добавки з небезпечними речовинами, зокрема з ефедрою.",
+        "url": "https://support.google.com/adspolicy/answer/176031",
+        "confidence": "official"
+      },
+      "meta": {
+        "level": "error",
+        "note": "Meta забороняє рекламу небезпечних речовин і добавок.",
+        "url": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/drugs-pharmaceuticals/",
+        "confidence": "official"
+      },
+      "tiktok": {
+        "level": "error",
+        "note": "TikTok забороняє рекламу препаратів для підвищення результатів (performance).",
+        "url": "https://ads.tiktok.com/resources/help/article/tiktok-ads-policy-dangerous-products-or-services",
+        "confidence": "official"
+      }
+    }
+  }
+}

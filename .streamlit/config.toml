@@ -1,0 +1,13 @@
+[theme]
+base = "dark"
+primaryColor = "#8b5cf6"
+backgroundColor = "#0a0b17"
+secondaryBackgroundColor = "#141629"
+textColor = "#e8e9f7"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Hide the developer toolbar (Deploy button, rerun options) so visitors see only the app.
+toolbarMode = "viewer"
